@@ -45,6 +45,12 @@ function currency(value) {
     : '—'
 }
 
+function isCashPayment(term) {
+  if (!term) return false
+  const normalized = String(term).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()
+  return /\bVISTA\b/.test(normalized)
+}
+
 function embeddedSeller(client) {
   const seller = client?.vendedor
   if (!seller) return null
@@ -255,6 +261,11 @@ export function AtualizacoesPage() {
                     <div><dt>Dias sem comprar</dt><dd>{client.dias_inativo} dias</dd></div>
                     <div><dt>Telefone</dt><dd>{client.TELENT || 'Não informado'}</dd></div>
                     <div><dt>Prazo de pagamento</dt><dd>{client.PRAZO_PAGAMENTO || 'Não informado'}</dd></div>
+                    {isCashPayment(client.PRAZO_PAGAMENTO) ? (
+                      <div><dt>Compras à vista</dt><dd>{client.QTCOMPRAS_AVISTA === null || client.QTCOMPRAS_AVISTA === undefined
+                        ? 'Não informado'
+                        : `${client.QTCOMPRAS_AVISTA} ${client.QTCOMPRAS_AVISTA === 1 ? 'compra' : 'compras'}`}</dd></div>
+                    ) : null}
                   </dl>
                   <section className="update-purchase" id={`update-purchase-${id}`} hidden={!isSelected}>
                     {purchase ? (
