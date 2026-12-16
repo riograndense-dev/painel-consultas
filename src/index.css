@@ -196,6 +196,12 @@
 .update-purchase-summary small { color:#777e72; font-size:.6rem; }
 .update-purchase-summary strong { color:#343831; font-size:.72rem; }
 .update-purchase-loading { display:flex; min-height:4rem; align-items:center; justify-content:center; gap:.45rem; color:#777e72; font-size:.7rem; }
+.purchase-tabs { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:.85rem; }
+.purchase-tabs button { display:flex; min-width:7.5rem; flex-direction:column; align-items:flex-start; gap:.1rem; padding:.45rem .7rem; border:1px solid #e2dcc6; border-radius:.65rem; color:#535a50; background:#fffdf4; cursor:pointer; transition:border-color .18s ease,background .18s ease; }
+.purchase-tabs button:hover { border-color:#98bd8a; }
+.purchase-tabs button.active { border-color:#3f6635; color:#3f6635; background:#eef4e6; }
+.purchase-tabs button strong { font-size:.7rem; }
+.purchase-tabs button small { color:#777e72; font-size:.6rem; }
 .update-purchase-empty { margin:0; padding:.75rem; border:1px dashed #d9d2b9; border-radius:.65rem; color:#777e72; background:#f8f5e8; font-size:.7rem; text-align:center; }
 .update-card.today .update-card-body { border-color:#e64343; box-shadow:0 8px 22px rgb(186 32 32 / .18); }
 .update-card.today .update-timeline > span { border-color:#ba2020; color:#fff; background:#ba2020; }

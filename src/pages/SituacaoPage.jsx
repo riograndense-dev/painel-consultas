@@ -1,11 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ArrowRight, BarChart3, CheckCircle2, ChevronDown, CircleOff, FileQuestion, List, MapPinned, PackageOpen, Search, ShoppingBasket, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BarChart3, CheckCircle2, ChevronDown, CircleOff, FileQuestion, List, MapPinned, Search, Users } from 'lucide-react'
 import { getClientSituacao, listClients } from '../api/clients'
 import { Alert } from '../components/Alert'
 import { ClientMap } from '../components/ClientMap'
 import { CopyDocumentButton } from '../components/CopyDocumentButton'
+import { PurchaseHistory } from '../components/PurchaseHistory'
 import { Spinner } from '../components/Spinner'
 import { useAuth } from '../context/auth-context'
+import { recentPurchases } from '../lib/purchases'
 import { classifyStatus, onlyDigits } from '../lib/format'
 
 const PAGE_SIZE = 50
@@ -271,6 +273,7 @@ export function SituacaoPage() {
             const id = String(client.CODCLI)
             const status = statusByClient[id]
             const details = detailsByClient[id]
+            const purchases = recentPurchases(details)
             const isSelected = selected === id
             return (
               <article className={`wallet-client ${isSelected ? 'selected' : ''}`} key={id}>
@@ -301,38 +304,9 @@ export function SituacaoPage() {
                     <div><small>Vendedor</small><strong>{details?.vendedor?.nome ? `${details.vendedor.nome} · #${details.vendedor.codusur}` : busyDetails[id] ? 'Carregando detalhes…' : 'Não informado'}</strong></div>
                     <div><small>Última compra</small><strong>{details?.ultima_compra ? `${date(details.ultima_compra.data)} · ${currency(details.ultima_compra.valor_total)}` : busyDetails[id] ? 'Carregando detalhes…' : 'Não informado'}</strong></div>
                     {client.OBS ? <div className="wallet-observation"><small>Observações</small><strong>{client.OBS}</strong></div> : null}
-                    {details?.ultima_compra ? (
+                    {purchases.length ? (
                       <div className="wallet-products">
-                        <div className="wallet-products-heading">
-                          <small><ShoppingBasket size={15} aria-hidden="true" /> Itens da última compra</small>
-                          <span>{details.ultima_compra.itens?.length ?? 0} produto(s)</span>
-                        </div>
-                        {details.ultima_compra.itens?.length ? (
-                          <div className="wallet-product-grid">
-                            {details.ultima_compra.itens.map((item, index) => {
-                              const quantity = item.quantidade === null || item.quantidade === undefined
-                                ? null
-                                : Number(item.quantidade).toLocaleString('pt-BR', { maximumFractionDigits: 3 })
-                              return (
-                                <div className="wallet-product-card" key={`${item.codigo_produto ?? item.descricao ?? 'item'}-${index}`}>
-                                  <div className="wallet-product-image">
-                                    {item.codigo_produto ? <span className="wallet-product-code">#{item.codigo_produto}</span> : null}
-                                    {item.imagem ? <img src={item.imagem} alt={item.descricao ?? 'Produto comprado'} loading="lazy" /> : <span className="wallet-product-image-empty"><PackageOpen size={24} /><small>Sem imagem</small></span>}
-                                  </div>
-                                  <div className="wallet-product-info">
-                                    <strong>{item.descricao ?? `Produto ${index + 1}`}</strong>
-                                    <span className="wallet-product-package">{item.embalagem || item.unidade || 'Embalagem não informada'}</span>
-                                    <div className="wallet-product-metrics">
-                                      <span><small>Quantidade</small><strong>{quantity !== null ? `${quantity} ${item.unidade || 'un.'}` : '—'}</strong></span>
-                                      <span><small>Preço unit.</small><strong>{currency(item.preco_unitario)}</strong></span>
-                                      <span><small>Total</small><strong>{currency(item.valor)}</strong></span>
-                                    </div>
-                                  </div>
-                                </div>
-                              )
-                            })}
-                          </div>
-                        ) : <p className="wallet-products-empty">A API não retornou produtos para esta compra.</p>}
+                        <PurchaseHistory purchases={purchases} idPrefix={`client-purchases-${id}`} />
                       </div>
                     ) : null}
                 </div>

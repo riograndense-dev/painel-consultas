@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ArrowRight, CalendarClock, ChevronDown, Clock3, MapPin, PackageOpen, Search, ShieldAlert, ShoppingBasket, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarClock, ChevronDown, Clock3, MapPin, Search, ShieldAlert, ShoppingBasket, Users } from 'lucide-react'
 import { listInactiveClients } from '../api/clients'
 import { Alert } from '../components/Alert'
 import { CopyDocumentButton } from '../components/CopyDocumentButton'
+import { PurchaseHistory } from '../components/PurchaseHistory'
 import { Spinner } from '../components/Spinner'
 import { useAuth } from '../context/auth-context'
+import { recentPurchases } from '../lib/purchases'
 
 const DEFAULT_DAYS = 30
 const PAGE_SIZE = 20
@@ -35,14 +37,6 @@ function recencyLabel(value) {
   if (elapsed === 0) return 'Inativou hoje'
   if (elapsed === 1) return 'Inativou ontem'
   return `Inativou há ${elapsed} dias`
-}
-
-function currency(value) {
-  if (value === null || value === undefined || value === '') return '—'
-  const amount = Number(value)
-  return Number.isFinite(amount)
-    ? amount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-    : '—'
 }
 
 function isCashPayment(term) {
@@ -230,7 +224,7 @@ export function AtualizacoesPage() {
             const emphasis = elapsed === 0 ? 'today' : elapsed === 1 ? 'yesterday' : absoluteIndex < 4 ? 'recent' : ''
             const id = String(client.CODCLI)
             const isSelected = selected === id
-            const purchase = client.ultima_compra
+            const purchases = recentPurchases(client)
             const seller = embeddedSeller(client)
             const sellerName = seller?.nome ?? seller?.NOME
             return (
@@ -250,7 +244,7 @@ export function AtualizacoesPage() {
                       <time dateTime={client.data_inativacao}>Inativou em <strong>{formatDate(client.data_inativacao)}</strong></time>
                       <button type="button" onClick={() => togglePurchase(client)} aria-expanded={isSelected} aria-controls={`update-purchase-${id}`}>
                         <ShoppingBasket size={14} aria-hidden="true" />
-                        Última compra
+                        Últimas compras
                         <ChevronDown className={isSelected ? 'open' : ''} size={14} aria-hidden="true" />
                       </button>
                     </div>
@@ -268,49 +262,10 @@ export function AtualizacoesPage() {
                     ) : null}
                   </dl>
                   <section className="update-purchase" id={`update-purchase-${id}`} hidden={!isSelected}>
-                    {purchase ? (
-                      <>
-                        <div className="update-purchase-summary">
-                          <div><small>Pedido</small><strong>{purchase.numped ? `#${purchase.numped}` : 'Não informado'}</strong></div>
-                          <div><small>Data</small><strong>{formatDate(purchase.data)}</strong></div>
-                          <div><small>Valor total</small><strong>{currency(purchase.valor_total)}</strong></div>
-                          <div><small>Filial</small><strong>{purchase.filial ?? 'Não informada'}</strong></div>
-                        </div>
-                        <div className="wallet-products">
-                          <div className="wallet-products-heading">
-                            <small><ShoppingBasket size={15} aria-hidden="true" /> Itens da última compra</small>
-                            <span>{purchase.itens?.length ?? 0} produto(s)</span>
-                          </div>
-                          {purchase.itens?.length ? (
-                            <div className="wallet-product-grid">
-                              {purchase.itens.map((item, itemIndex) => {
-                                const quantity = item.quantidade === null || item.quantidade === undefined
-                                  ? null
-                                  : Number(item.quantidade).toLocaleString('pt-BR', { maximumFractionDigits: 3 })
-                                return (
-                                  <div className="wallet-product-card" key={`${item.codigo_produto ?? item.descricao ?? 'item'}-${itemIndex}`}>
-                                    <div className="wallet-product-image">
-                                      {item.codigo_produto ? <span className="wallet-product-code">#{item.codigo_produto}</span> : null}
-                                      {item.imagem ? <img src={item.imagem} alt={item.descricao ?? 'Produto comprado'} loading="lazy" /> : <span className="wallet-product-image-empty"><PackageOpen size={24} /><small>Sem imagem</small></span>}
-                                    </div>
-                                    <div className="wallet-product-info">
-                                      <strong>{item.descricao ?? `Produto ${itemIndex + 1}`}</strong>
-                                      <span className="wallet-product-package">{item.embalagem || item.unidade || 'Embalagem não informada'}</span>
-                                      <div className="wallet-product-metrics">
-                                        <span><small>Quantidade</small><strong>{quantity !== null ? `${quantity} ${item.unidade || 'un.'}` : '—'}</strong></span>
-                                        <span><small>Preço unit.</small><strong>{currency(item.preco_unitario)}</strong></span>
-                                        <span><small>Total</small><strong>{currency(item.valor)}</strong></span>
-                                      </div>
-                                    </div>
-                                  </div>
-                                )
-                              })}
-                            </div>
-                          ) : <p className="wallet-products-empty">A API não retornou produtos para esta compra.</p>}
-                        </div>
-                      </>
+                    {purchases.length ? (
+                      <PurchaseHistory purchases={purchases} idPrefix={`update-purchases-${id}`} />
                     ) : (
-                      <p className="update-purchase-empty">Não foi possível localizar uma última compra válida para este cliente.</p>
+                      <p className="update-purchase-empty">Não foi possível localizar compras válidas para este cliente.</p>
                     )}
                   </section>
                 </div>
