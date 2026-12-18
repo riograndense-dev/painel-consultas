@@ -48,6 +48,20 @@ export function listInactiveClients({
   })
 }
 
+/** GET /clients/atendimentos — indica quais clientes estão em atendimento. */
+export function listAttendances({ codclis, token, signal }) {
+  return apiRequest('/clients/atendimentos', { token, signal, query: { codcli: codclis } })
+}
+
+/** PUT /clients/{codcli}/atendimento — marca ou desmarca o atendimento. */
+export function updateAttendance({ codcli, attended, token }) {
+  return apiRequest(`/clients/${encodeURIComponent(codcli)}/atendimento`, {
+    method: 'PUT',
+    token,
+    body: { foi_atendido: attended },
+  })
+}
+
 /** GET /clients/{codcli} — dados cadastrais de um cliente. */
 export function getClient(codcli, token, signal) {
   return apiRequest(`/clients/${encodeURIComponent(codcli)}`, { token, signal })

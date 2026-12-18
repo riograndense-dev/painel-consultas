@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, ArrowRight, CalendarClock, ChevronDown, Clock3, MapPin, Search, ShieldAlert, ShoppingBasket, Users } from 'lucide-react'
-import { listInactiveClients } from '../api/clients'
+import { listAttendances, listInactiveClients, updateAttendance } from '../api/clients'
 import { Alert } from '../components/Alert'
 import { CopyDocumentButton } from '../components/CopyDocumentButton'
 import { PurchaseHistory } from '../components/PurchaseHistory'
@@ -84,6 +84,9 @@ export function AtualizacoesPage() {
   const [page, setPage] = useState(1)
   const [pagination, setPagination] = useState({ total: 0, totalPages: 0 })
   const [selected, setSelected] = useState(null)
+  // { [CODCLI]: boolean }; sem a chave, o atendimento ainda não foi carregado.
+  const [attendance, setAttendance] = useState({})
+  const [savingAttendance, setSavingAttendance] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -114,6 +117,18 @@ export function AtualizacoesPage() {
       setClients(list)
       setPagination({ total, totalPages })
       setSelected(null)
+      setAttendance({})
+
+      if (list.length) {
+        try {
+          const items = await listAttendances({ codclis: list.map((client) => client.CODCLI), token, signal })
+          setAttendance(Object.fromEntries(items.map((item) => [String(item.codcli), item.foi_atendido])))
+        } catch (err) {
+          // A lista continua útil sem o marcador; só a sessão expirada interrompe.
+          if (err?.name === 'AbortError' || err?.isUnauthorized) throw err
+          setError(`Falha ao carregar os atendimentos: ${err?.message}`)
+        }
+      }
     } catch (err) {
       if (err?.name === 'AbortError') return
       if (err?.isUnauthorized) handleUnauthorized()
@@ -145,6 +160,22 @@ export function AtualizacoesPage() {
   const togglePurchase = (client) => {
     const id = String(client.CODCLI)
     setSelected((current) => current === id ? null : id)
+  }
+
+  const toggleAttendance = async (client, attended) => {
+    const id = String(client.CODCLI)
+    setError(null)
+    setSavingAttendance((current) => ({ ...current, [id]: true }))
+    setAttendance((current) => ({ ...current, [id]: attended }))
+    try {
+      await updateAttendance({ codcli: client.CODCLI, attended, token })
+    } catch (err) {
+      setAttendance((current) => ({ ...current, [id]: !attended }))
+      if (err?.isUnauthorized) handleUnauthorized()
+      else setError(`Falha ao salvar o atendimento de ${client.CLIENTE || `cliente ${id}`}: ${err?.message}`)
+    } finally {
+      setSavingAttendance((current) => ({ ...current, [id]: false }))
+    }
   }
 
   const submitSearch = (event) => {
@@ -242,6 +273,15 @@ export function AtualizacoesPage() {
                     </div>
                     <div className="update-card-actions">
                       <time dateTime={client.data_inativacao}>Inativou em <strong>{formatDate(client.data_inativacao)}</strong></time>
+                      <label className="update-attendance">
+                        <input
+                          type="checkbox"
+                          checked={attendance[id] ?? false}
+                          disabled={attendance[id] === undefined || Boolean(savingAttendance[id])}
+                          onChange={(event) => toggleAttendance(client, event.target.checked)}
+                        />
+                        Em atendimento
+                      </label>
                       <button type="button" onClick={() => togglePurchase(client)} aria-expanded={isSelected} aria-controls={`update-purchase-${id}`}>
                         <ShoppingBasket size={14} aria-hidden="true" />
                         Últimas compras

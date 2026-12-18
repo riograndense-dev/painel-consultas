@@ -56,6 +56,10 @@ function buildUrl(path, query) {
 
   Object.entries(query ?? {}).forEach(([key, value]) => {
     if (value === undefined || value === null || value === '') return
+    if (Array.isArray(value)) {
+      value.forEach((item) => url.searchParams.append(key, String(item)))
+      return
+    }
     url.searchParams.set(key, String(value))
   })
 

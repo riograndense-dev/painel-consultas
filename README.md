@@ -109,6 +109,8 @@ VITE_API_URL=http://localhost:8000
 | GET    | `/clients/situacao`  | **Consulta principal** (`documento`, `dias`)     |
 | GET    | `/clients/`          | Carteira com busca, cidade, vendedor e paginação |
 | GET    | `/clients/{codcli}`  | Dados cadastrais de um cliente                  |
+| GET    | `/clients/atendimentos` | Marcador de atendimento dos clientes listados |
+| PUT    | `/clients/{codcli}/atendimento` | Marca ou desmarca o cliente em atendimento |
 | GET    | `/mapa/clientes/pracas` | Praças, rotas, coordenadas e totais de clientes |
 | GET    | `/mapa/clientes/cidades` | Municípios, coordenadas e totais de clientes   |
 | GET    | `/`                  | Teste de conectividade na tela de login          |
